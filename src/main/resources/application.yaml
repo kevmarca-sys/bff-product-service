@@ -4,7 +4,27 @@ server:
 spring:
   application:
     name: bff-product-service
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            # TIMEOUT (ADR-001): 2 segundos por intento en todas las llamadas a los servicios de negocio
+            connectTimeout: 2000
+            readTimeout: 2000
+            loggerLevel: basic
+      circuitbreaker:
+        enabled: false
+
+# URLs de los servicios de negocio
+client:
+  bl-product-service:
+    url: http://localhost:8081/products
+  bl-product-service-replicate:
+    url: http://localhost:8082/products
 
 logging:
   level:
     ec.cat.bff.product: INFO
+    # Muestra cada intento HTTP de Feign (método, URL, código y tiempo)
+    ec.cat.bff.product.client: DEBUG
