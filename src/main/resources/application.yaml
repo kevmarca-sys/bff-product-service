@@ -14,6 +14,8 @@ spring:
             readTimeout: 2000
             loggerLevel: basic
       circuitbreaker:
+        # El circuit breaker NO se aplica a todo el cliente Feign: solo a las lecturas al principal,
+        # con @CircuitBreaker(name = "blPrincipal") en ProductReadServiceImpl.
         enabled: false
 
 # URLs de los servicios de negocio
@@ -22,6 +24,48 @@ client:
     url: http://localhost:8081/products
   bl-product-service-replicate:
     url: http://localhost:8082/products
+
+resilience4j:
+  # REINTENTOS (ADR-002): 3 intentos en total (el original + 2 reintentos), 500 ms entre intentos.
+  # Solo ante timeout / conexión rechazada (feign.RetryableException) o 5xx. Nunca ante un 4xx.
+  retry:
+    instances:
+      blServices:
+        max-attempts: 3
+        wait-duration: 500ms
+        retry-exceptions:
+          - feign.RetryableException
+          - feign.FeignException$FeignServerException
+        ignore-exceptions:
+          - feign.FeignException$FeignClientException
+
+  # CIRCUIT BREAKER (ADR-003): solo en las lecturas al principal (listar y obtener por id).
+  circuitbreaker:
+    instances:
+      blPrincipal:
+        register-health-indicator: true
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        # Un 404 (o cualquier 4xx) no es una falla del servicio: no cuenta para el circuito.
+        ignore-exceptions:
+          - feign.FeignException$FeignClientException
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,circuitbreakers,circuitbreakerevents,retries,retryevents
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
 
 logging:
   level:
