@@ -1,0 +1,857 @@
+{
+  "info": {
+    "name": "BFF resiliente - catálogo de productos",
+    "description": "Escenarios E1 a E10 y catálogo de respuestas del BFF (puerto 8080). Orden de arranque: 8081 → 8082 → 8080.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "bff",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Escenarios E1 a E10",
+      "item": [
+        {
+          "name": "E1 Crear con todo arriba (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bff}}/api/products",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": "Los 3 servicios arriba. Evidencia: consolas H2 de 8081 y 8082 con el mismo registro e id.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Teclado mecánico\",\n  \"descripcion\": \"Switches rojos, distribución en español\",\n  \"precio\": 59.9,\n  \"stock\": 25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"id\", pm.response.json().id); }",
+                  "pm.test(\"Tiene Location\", () => pm.response.to.have.header(\"Location\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E2a Crear con precio 0 (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bff}}/api/products",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": "Evidencia: log del BFF que muestra que no llamó a ningún servicio de negocio.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Teclado mecánico\",\n  \"descripcion\": \"Switches rojos, distribución en español\",\n  \"precio\": 0,\n  \"stock\": 25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E2b Crear sin nombre (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bff}}/api/products",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": "Evidencia: log del BFF que muestra que no llamó a ningún servicio de negocio.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Switches rojos, distribución en español\",\n  \"precio\": 59.9,\n  \"stock\": 25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E3 Crear con la réplica apagada (503)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bff}}/api/products",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": "ANTES: apagar bl-product-service-replicate (8082). Evidencia: log con los 3 intentos a la réplica y el deshacer; consola H2 del principal SIN el producto.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Mouse inalámbrico\",\n  \"descripcion\": \"Switches rojos, distribución en español\",\n  \"precio\": 19.99,\n  \"stock\": 25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 503\", () => pm.response.to.have.status(503));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E4 Actualizar con la réplica apagada (503)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bff}}/api/products/{{id}}",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{id}}"
+              ]
+            },
+            "description": "Usa el id creado en E1. ANTES: réplica apagada. Evidencia: consola H2 del principal con los valores ANTERIORES.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Teclado mecánico RGB\",\n  \"descripcion\": \"Switches azules\",\n  \"precio\": 69.9,\n  \"stock\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 503\", () => pm.response.to.have.status(503));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E5 Obtener por id con el principal apagado (200, replica)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{bff}}/api/products/{{id}}",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{id}}"
+              ]
+            },
+            "description": "ANTES: levantar la réplica y apagar bl-product-service (8081). Esperado: 200 con X-Data-Source: replica."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Data-Source: replica\", () => pm.expect(pm.response.headers.get(\"X-Data-Source\")).to.eql(\"replica\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E6a Obtener por id repetidas veces (principal apagado)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{bff}}/api/products/{{id}}",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{id}}"
+              ]
+            },
+            "description": "Ejecutar 3 o 4 veces seguidas con el principal apagado. Las primeras tardan (reintentos); cuando el circuito se abre, la respuesta llega al instante."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Data-Source: replica\", () => pm.expect(pm.response.headers.get(\"X-Data-Source\")).to.eql(\"replica\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E6b Estado del circuit breaker (OPEN)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{bff}}/actuator/circuitbreakers",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "actuator",
+                "circuitbreakers"
+              ]
+            },
+            "description": "Esperado: blPrincipal en estado OPEN."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E7a Estado del circuit breaker (HALF_OPEN)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{bff}}/actuator/circuitbreakers",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "actuator",
+                "circuitbreakers"
+              ]
+            },
+            "description": "Levantar el principal y esperar más de 10 s. Esperado: HALF_OPEN."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E7b Obtener por id (vuelve al principal)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{bff}}/api/products/{{id}}",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{id}}"
+              ]
+            },
+            "description": "Ejecutar 3 veces: el circuito pasa a CLOSED y X-Data-Source vuelve a principal. Luego repetir E7a para ver CLOSED."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Data-Source: principal\", () => pm.expect(pm.response.headers.get(\"X-Data-Source\")).to.eql(\"principal\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E8 Obtener por id con el principal lento (delay 3000)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{bff}}/api/products/{{id}}",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{id}}"
+              ]
+            },
+            "description": "ANTES: levantar el principal con --app.delay-ms=3000 (y el circuito CLOSED). Evidencia: log con 3 intentos que terminan por timeout y luego la respuesta desde la réplica."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Data-Source: replica\", () => pm.expect(pm.response.headers.get(\"X-Data-Source\")).to.eql(\"replica\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E9 Obtener un id que no existe (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{bff}}/api/products/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "00000000-0000-0000-0000-000000000000"
+              ]
+            },
+            "description": "Todo arriba. Esperado: 404 sin ir a la réplica; el circuit breaker no lo cuenta como falla (revisar /actuator/circuitbreakers)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E10 Listar con los dos servicios apagados (503)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{bff}}/api/products",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": "ANTES: apagar 8081 y 8082. Esperado: 503."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 503\", () => pm.response.to.have.status(503));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Catálogo de respuestas (sección 4.1)",
+      "item": [
+        {
+          "name": "POST crear (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bff}}/api/products",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Teclado mecánico\",\n  \"descripcion\": \"Switches rojos, distribución en español\",\n  \"precio\": 59.9,\n  \"stock\": 25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"id\", pm.response.json().id); }",
+                  "pm.test(\"Tiene Location\", () => pm.response.to.have.header(\"Location\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST cuerpo inválido (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bff}}/api/products",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Teclado mecánico\",\n  \"descripcion\": \"Switches rojos, distribución en español\",\n  \"precio\": 59.9,\n  \"stock\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET listar (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{bff}}/api/products",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET obtener por id (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{bff}}/api/products/{{id}}",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET id inexistente (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{bff}}/api/products/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "00000000-0000-0000-0000-000000000000"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT actualizar (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bff}}/api/products/{{id}}",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Teclado mecánico RGB\",\n  \"descripcion\": \"Switches azules\",\n  \"precio\": 69.9,\n  \"stock\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT cuerpo inválido (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bff}}/api/products/{{id}}",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Teclado mecánico RGB\",\n  \"descripcion\": \"Switches azules\",\n  \"precio\": 0,\n  \"stock\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT id inexistente (404)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bff}}/api/products/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "00000000-0000-0000-0000-000000000000"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Teclado mecánico RGB\",\n  \"descripcion\": \"Switches azules\",\n  \"precio\": 69.9,\n  \"stock\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE eliminar (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{bff}}/api/products/{{id}}",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE id inexistente (404)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{bff}}/api/products/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{bff}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "00000000-0000-0000-0000-000000000000"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
